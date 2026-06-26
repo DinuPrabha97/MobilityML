@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block title %}Predict{% endblock %}
+{% block page_title %}Live Prediction{% endblock %}
+{% block page_sub %}Enter trip parameters and get an instant vehicle type prediction from the trained Random Forest{% endblock %}
+
+{% block content %}
+
+<div class="info-banner" style="margin-bottom:24px">
+  <span class="icon">🤖</span>
+  <div>This page calls the <strong style="color:#93C5FD">/api/predict</strong> endpoint in real time.
+  The Random Forest classifier (accuracy ≈ 95 %) was trained on 15,000 simulated urban mobility records.
+  Adjust the sliders and dropdowns below — the prediction updates instantly on Submit.</div>
+</div>
+
+<!-- Two-column layout: form left, result right -->
+<div class="chart-grid chart-grid-21 section-gap" style="align-items:start">
+
+  <!-- ── Input form ── -->
+  <div class="chart-card">
+    <h3>Trip parameters</h3>
+    <p>All fields map directly to model features used during training</p>
+
+    <form id="predict-form" style="display:flex;flex-direction:column;gap:18px;margin-top:16px">
+
+      <!-- Row 1: Hour + Day -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field-group">
+          <label class="field-label">Hour of day <span class="field-val" id="hour-val">08:00</span></label>
+          <input type="range" id="f-hour" name="hour" min="0" max="23" value="8" class="slider"
+                 oninput="document.getElementById('hour-val').textContent=String(this.value).padStart(2,'0')+':00'">
+          <div class="slider-ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Day of week</label>
+          <select id="f-day" name="day_of_week" class="select-input">
+            <option value="0">Monday</option>
+            <option value="1">Tuesday</option>
+            <option value="2">Wednesday</option>
+            <option value="3">Thursday</option>
+            <option value="4">Friday</option>
+            <option value="5">Saturday</option>
+            <option value="6">Sunday</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 2: Zone + Weather -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field-group">
+          <label class="field-label">Zone <span class="field-val" id="zone-val">10</span></label>
+          <input type="range" id="f-zone" name="zone" min="1" max="20" value="10" class="slider"
+                 oninput="document.getElementById('zone-val').textContent=this.value">
+          <div class="slider-ticks"><span>1</span><span>5</span><span>10</span><span>15</span><span>20</span></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Weather</label>
+          <select id="f-weather" name="weather" class="select-input">
+            <option value="sunny">☀️ Sunny</option>
+            <option value="cloudy">☁️ Cloudy</option>
+            <option value="rainy">🌧️ Rainy</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 3: POI density + Road quality -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field-group">
+          <label class="field-label">POI density <span class="field-val" id="poi-val">0.50</span></label>
+          <input type="range" id="f-poi" name="poi_density" min="0.1" max="1.0" step="0.05" value="0.5" class="slider"
+                 oninput="document.getElementById('poi-val').textContent=parseFloat(this.value).toFixed(2)">
+          <div class="slider-ticks"><span>0.1</span><span>0.5</span><span>1.0</span></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Road quality <span class="field-val" id="road-val">0.65</span></label>
+          <input type="range" id="f-road" name="road_quality" min="0.3" max="1.0" step="0.05" value="0.65" class="slider"
+                 oninput="document.getElementById('road-val').textContent=parseFloat(this.value).toFixed(2)">
+          <div class="slider-ticks"><span>0.3</span><span>0.65</span><span>1.0</span></div>
+        </div>
+      </div>
+
+      <!-- Row 4: Population + Trip distance -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field-group">
+          <label class="field-label">Population density <span class="field-val" id="pop-val">0.60</span></label>
+          <input type="range" id="f-pop" name="population" min="0.2" max="1.0" step="0.05" value="0.6" class="slider"
+                 oninput="document.getElementById('pop-val').textContent=parseFloat(this.value).toFixed(2)">
+          <div class="slider-ticks"><span>0.2</span><span>0.6</span><span>1.0</span></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Trip distance (km) <span class="field-val" id="dist-val">5.0</span></label>
+          <input type="range" id="f-dist" name="trip_distance" min="0.5" max="20" step="0.5" value="5" class="slider"
+                 oninput="document.getElementById('dist-val').textContent=parseFloat(this.value).toFixed(1)">
+          <div class="slider-ticks"><span>0.5</span><span>10</span><span>20</span></div>
+        </div>
+      </div>
+
+      <!-- Row 5: Avg fare -->
+      <div class="field-group">
+        <label class="field-label">Average fare (USD) <span class="field-val" id="fare-val">$20.00</span></label>
+        <input type="range" id="f-fare" name="avg_fare" min="1" max="80" step="1" value="20" class="slider"
+               oninput="document.getElementById('fare-val').textContent='$'+parseFloat(this.value).toFixed(2)">
+        <div class="slider-ticks"><span>$1</span><span>$20</span><span>$40</span><span>$60</span><span>$80</span></div>
+      </div>
+
+      <button type="submit" class="predict-btn" id="submit-btn">
+        <span id="btn-text">⚡ Run prediction</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- ── Result panel ── -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Primary result -->
+    <div class="chart-card result-card" id="result-panel">
+      <h3>Prediction result</h3>
+      <p>Submit the form to see the model output</p>
+
+      <div id="result-idle" style="text-align:center;padding:40px 0;color:var(--muted)">
+        <div style="font-size:48px;margin-bottom:12px">🚖</div>
+        <div style="font-size:13px">Awaiting input…</div>
+      </div>
+
+      <div id="result-output" style="display:none">
+        <!-- Predicted class badge -->
+        <div style="text-align:center;padding:20px 0 16px">
+          <div id="veh-icon" style="font-size:56px;margin-bottom:8px"></div>
+          <div id="veh-label" style="font-size:22px;font-weight:700;color:var(--text);text-transform:capitalize"></div>
+          <div id="veh-conf"  style="font-size:13px;color:var(--muted);margin-top:4px"></div>
+        </div>
+
+        <!-- Derived info -->
+        <div class="mini-kpi-row" style="margin-bottom:16px">
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">Est. fare rate</div>
+            <div class="mini-kpi-val" id="fare-rate"></div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">Rush hour</div>
+            <div class="mini-kpi-val" id="rush-flag"></div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">Weekend</div>
+            <div class="mini-kpi-val" id="weekend-flag"></div>
+          </div>
+        </div>
+
+        <!-- Probability bar chart -->
+        <div style="margin-bottom:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">
+          Class probabilities
+        </div>
+        <div id="prob-bars" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- Context card -->
+    <div class="chart-card">
+      <h3>How it works</h3>
+      <p>Decision logic learned by the Random Forest</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <div class="info-banner" style="margin-bottom:0;font-size:12px">
+          <span class="icon">🛺</span>
+          <div><strong style="color:#93C5FD">Tuk-tuk</strong> — short trips (&lt;3 km), low fares (&lt;$8). Best for dense urban zones.</div>
+        </div>
+        <div class="info-banner" style="margin-bottom:0;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2);font-size:12px">
+          <span class="icon">🏍️</span>
+          <div><strong style="color:#6EE7B7">Bike</strong> — medium trips (&lt;8 km), moderate fares (&lt;$15). Favoured in rainy weather.</div>
+        </div>
+        <div class="info-banner" style="margin-bottom:0;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2);font-size:12px">
+          <span class="icon">🚗</span>
+          <div><strong style="color:#FCD34D">Car</strong> — medium-long trips, fares $15–$30. Good road quality required.</div>
+        </div>
+        <div class="info-banner" style="margin-bottom:0;background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.2);font-size:12px">
+          <span class="icon">🚐</span>
+          <div><strong style="color:#FCA5A5">Van</strong> — long trips (&gt;8 km), high fares (&gt;$30). Weekend / group travel.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* ── Predict-page extras ── */
+.field-group { display:flex; flex-direction:column; gap:6px; }
+.field-label  { font-size:12px; font-weight:500; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+.field-val    { font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--accent); }
+
+.slider {
+  -webkit-appearance:none; appearance:none;
+  width:100%; height:4px;
+  background: linear-gradient(to right, var(--accent), var(--accent)) no-repeat left center;
+  background-size: 50% 100%;
+  border-radius:2px;
+  background-color: var(--surface2);
+  outline:none; cursor:pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+  background:var(--accent); border:2px solid var(--bg); cursor:pointer;
+  box-shadow:0 0 0 3px rgba(59,130,246,0.2);
+}
+.slider::-moz-range-thumb {
+  width:14px; height:14px; border-radius:50%;
+  background:var(--accent); border:2px solid var(--bg); cursor:pointer;
+}
+.slider-ticks { display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:2px; }
+
+.select-input {
+  width:100%; padding:9px 12px; border-radius:8px;
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); font-family:inherit; font-size:13px; cursor:pointer;
+  outline:none; appearance:none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748B' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center;
+  padding-right:32px;
+}
+.select-input:focus { border-color:var(--accent); }
+
+.predict-btn {
+  width:100%; padding:12px; border-radius:8px;
+  background:var(--accent); border:none; color:#fff;
+  font-family:inherit; font-size:14px; font-weight:600;
+  cursor:pointer; transition:opacity 0.15s, transform 0.1s;
+  margin-top:4px;
+}
+.predict-btn:hover   { opacity:0.9; transform:translateY(-1px); }
+.predict-btn:active  { transform:translateY(0); }
+.predict-btn:disabled{ opacity:0.5; cursor:not-allowed; transform:none; }
+
+.mini-kpi-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.mini-kpi     { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.mini-kpi-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:5px; }
+.mini-kpi-val   { font-size:16px; font-weight:700; color:var(--text); font-family:"JetBrains Mono",monospace; }
+
+.prob-bar-row  { display:flex; align-items:center; gap:8px; }
+.prob-bar-name { font-size:12px; color:var(--muted); width:54px; text-align:right; }
+.prob-bar-bg   { flex:1; background:var(--surface2); border-radius:4px; height:8px; overflow:hidden; }
+.prob-bar-fill { height:100%; border-radius:4px; transition:width 0.5s ease; }
+.prob-bar-pct  { font-size:11px; font-family:"JetBrains Mono",monospace; color:var(--muted); width:38px; text-align:right; }
+</style>
+
+<script>
+const VEHICLE_COLORS = { "tuk-tuk":"#3B82F6", "bike":"#10B981", "car":"#F59E0B", "van":"#EF4444" };
+const VEHICLE_ICONS  = { "tuk-tuk":"🛺", "bike":"🏍️", "car":"🚗", "van":"🚐" };
+const FARE_RATES     = { "tuk-tuk":3.5, "bike":4.0, "car":8.5, "van":14.0 };
+
+document.getElementById("predict-form").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const btn  = document.getElementById("submit-btn");
+  const text = document.getElementById("btn-text");
+  btn.disabled = true;
+  text.textContent = "⏳ Predicting…";
+
+  const form = new FormData(this);
+  const body = {};
+  for (const [k,v] of form.entries()) body[k] = parseFloat(v) || v;
+
+  try {
+    const res  = await fetch("/api/predict", {
+      method:  "POST",
+      headers: { "Content-Type":"application/json" },
+      body:    JSON.stringify(body),
+    });
+    const data = await res.json();
+    renderResult(data, body);
+  } catch(err) {
+    alert("Prediction failed: " + err.message);
+  } finally {
+    btn.disabled = false;
+    text.textContent = "⚡ Run prediction";
+  }
+});
+
+function renderResult(data, inputs) {
+  document.getElementById("result-idle").style.display   = "none";
+  document.getElementById("result-output").style.display = "block";
+
+  const veh   = data.predicted_vehicle;
+  const color = VEHICLE_COLORS[veh] || "#64748B";
+  const probs = data.probabilities;
+
+  document.getElementById("veh-icon").textContent  = VEHICLE_ICONS[veh] || "🚖";
+  document.getElementById("veh-label").textContent = veh;
+  document.getElementById("veh-label").style.color = color;
+
+  const conf = Math.round((probs[veh] || 0) * 100);
+  document.getElementById("veh-conf").textContent  = `Confidence: ${conf}%`;
+
+  document.getElementById("fare-rate").textContent   = `$${FARE_RATES[veh].toFixed(2)}/trip`;
+  document.getElementById("rush-flag").textContent   = data.derived.rush_hour  ? "Yes 🔴" : "No";
+  document.getElementById("weekend-flag").textContent= data.derived.weekend    ? "Yes 🟡" : "No";
+
+  // Probability bars
+  const bars = document.getElementById("prob-bars");
+  bars.innerHTML = "";
+  const classes = ["bike","car","tuk-tuk","van"];
+  classes.forEach(cls => {
+    const pct = Math.round((probs[cls] || 0) * 100);
+    const row = document.createElement("div");
+    row.className = "prob-bar-row";
+    row.innerHTML = `
+      <div class="prob-bar-name">${cls}</div>
+      <div class="prob-bar-bg">
+        <div class="prob-bar-fill" style="width:${pct}%;background:${VEHICLE_COLORS[cls]}"></div>
+      </div>
+      <div class="prob-bar-pct">${pct}%</div>
+    `;
+    bars.appendChild(row);
+  });
+}
+</script>
+{% endblock %}

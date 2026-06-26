@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Monte Carlo{% endblock %}
+{% block page_title %}Monte Carlo Simulation{% endblock %}
+{% block page_sub %}Stochastic modelling of driver earnings under uncertain demand — 10,000 scenarios{% endblock %}
+
+{% block content %}
+
+<div class="info-banner">
+  <span class="icon">🎲</span>
+  <span><strong>What is Monte Carlo simulation?</strong> We run 10,000 independent simulations. In each, ride demand is sampled from N(45, 12²), vehicle types are sampled from the classifier's predicted probability distribution, and total earnings = Σ fare_rate(vehicle). This gives us a full probability distribution of outcomes — not just a point estimate.</span>
+</div>
+
+<!-- Live KPI row -->
+<div class="kpi-grid" style="margin-bottom:28px" id="mc-kpis">
+  <div class="kpi-card">
+    <div class="kpi-label">Mean daily earnings</div>
+    <div class="kpi-value" id="kpi-mean">—</div>
+    <div class="kpi-sub">Expected value across 10k scenarios</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Std deviation</div>
+    <div class="kpi-value" id="kpi-std">—</div>
+    <div class="kpi-sub">Earnings variability</div>
+  </div>
+  <div class="kpi-card amber">
+    <div class="kpi-label">95% CI lower</div>
+    <div class="kpi-value" id="kpi-low">—</div>
+    <div class="kpi-sub">2.5th percentile</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">95% CI upper</div>
+    <div class="kpi-value" id="kpi-high">—</div>
+    <div class="kpi-sub">97.5th percentile</div>
+  </div>
+</div>
+
+<div class="section-label">Earnings distribution</div>
+<div class="chart-grid section-gap">
+  <div class="chart-card">
+    <h3>Daily earnings histogram</h3>
+    <p>Red line = mean. Amber dashed = 95% confidence interval bounds.</p>
+    <div id="ch-hist"></div>
+  </div>
+</div>
+
+<div class="section-label">Convergence &amp; breakdown</div>
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Law of Large Numbers — running mean</h3>
+    <p>Running mean converges to the true mean as simulations increase. X-axis is log-scaled.</p>
+    <div id="ch-lln"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Earnings contribution by vehicle type</h3>
+    <p>Weighted average fare contribution based on model-predicted class probabilities</p>
+    <div id="ch-contrib"></div>
+  </div>
+</div>
+
+<!-- Theory section -->
+<div class="section-label">Simulation theory</div>
+<div class="chart-grid chart-grid-3">
+  <div class="chart-card">
+    <h3>Stochastic demand sampling</h3>
+    <p>Each simulation draws demand from a Normal distribution — capturing real-world randomness:</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      D ~ N(μ=45, σ=12)
+    </div>
+    <p style="margin-top:10px;color:var(--muted)">μ=45 is the mean demand; σ=12 reflects day-to-day variability.</p>
+  </div>
+  <div class="chart-card">
+    <h3>Vehicle type sampling</h3>
+    <p>Vehicle assignments use the Random Forest classifier's predicted class probabilities:</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      V ~ Multinomial(p_rf)
+    </div>
+    <p style="margin-top:10px;color:var(--muted)">p_rf = softmax class probabilities from trained RF model.</p>
+  </div>
+  <div class="chart-card">
+    <h3>Law of Large Numbers</h3>
+    <p>As N → ∞, the sample mean converges to the true expected value:</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      X̄_N → E[X] as N → ∞
+    </div>
+    <p style="margin-top:10px;color:var(--muted)">The running mean chart visually demonstrates this convergence by simulation 500+.</p>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+loadAll({
+  "ch-hist":    ["/api/chart/mc_histogram",        340],
+  "ch-lln":     ["/api/chart/mc_running_mean",     300],
+  "ch-contrib": ["/api/chart/mc_vehicle_earnings", 300],
+});
+
+fetch("/api/stats").then(r=>r.json()).then(d=>{
+  const m = d.montecarlo;
+  document.getElementById("kpi-mean").textContent = "$" + m.mean.toLocaleString("en-US", {maximumFractionDigits:0});
+  document.getElementById("kpi-std").textContent  = "$" + m.std.toLocaleString("en-US",  {maximumFractionDigits:0});
+  document.getElementById("kpi-low").textContent  = "$" + m.ci_low.toLocaleString("en-US", {maximumFractionDigits:0});
+  document.getElementById("kpi-high").textContent = "$" + m.ci_high.toLocaleString("en-US",{maximumFractionDigits:0});
+});
+</script>
+{% endblock %}

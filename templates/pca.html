@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}PCA{% endblock %}
+{% block page_title %}Principal Component Analysis{% endblock %}
+{% block page_sub %}Dimensionality reduction — finding the most informative feature combinations{% endblock %}
+
+{% block content %}
+
+<div class="info-banner">
+  <span class="icon">🔵</span>
+  <span><strong>What is PCA?</strong> PCA finds orthogonal axes (principal components) in feature space along which variance is maximised. It reduces correlated features into uncorrelated components, removes noise, and enables 2D/3D visualisation of high-dimensional data. Here we apply it to 8 zone-level features.</span>
+</div>
+
+<div class="section-label">Variance explained</div>
+<div class="chart-grid section-gap">
+  <div class="chart-card">
+    <h3>Explained variance by principal component</h3>
+    <p>Blue bars = individual variance per PC. Red line = cumulative. Green dashed = 90% threshold.</p>
+    <div id="ch-var"></div>
+  </div>
+</div>
+
+<div class="section-label">2D projection</div>
+<div class="chart-grid section-gap">
+  <div class="chart-card">
+    <h3>PCA 2D scatter — vehicle type clusters</h3>
+    <p>Each point is a trip projected onto the two principal components. Colour = vehicle type. Cluster separation shows PCA captures vehicle-related variance.</p>
+    <div id="ch-scatter"></div>
+  </div>
+</div>
+
+<!-- Theory cards -->
+<div class="section-label">Theory</div>
+<div class="chart-grid chart-grid-3">
+  <div class="chart-card">
+    <h3>Step 1 — Standardise</h3>
+    <p>Centre and scale features to zero mean / unit variance. Without this, large-scale features dominate the covariance matrix.</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      X_scaled = (X − μ) / σ
+    </div>
+  </div>
+  <div class="chart-card">
+    <h3>Step 2 — Eigen-decomposition</h3>
+    <p>Compute the covariance matrix C = XᵀX / (n−1). Find eigenvectors (principal components) and eigenvalues (variance explained).</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      C·v = λ·v
+    </div>
+  </div>
+  <div class="chart-card">
+    <h3>Step 3 — Project</h3>
+    <p>Sort eigenvectors by eigenvalue (descending). Project original data onto top-k eigenvectors to get the reduced representation.</p>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#93C5FD;background:var(--surface2);padding:10px;border-radius:6px;margin-top:8px">
+      X_reduced = X_scaled · V_k
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+loadAll({
+  "ch-var":     ["/api/chart/pca_variance", 320],
+  "ch-scatter": ["/api/chart/pca_scatter",  420],
+});
+</script>
+{% endblock %}

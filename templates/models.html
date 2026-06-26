@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}ML Models{% endblock %}
+{% block page_title %}ML Models{% endblock %}
+{% block page_sub %}Regression (demand) &amp; classification (vehicle type) — theory meets practice{% endblock %}
+
+{% block content %}
+
+<!-- ─── Task A: Regression ─── -->
+<div class="section-label">Task A — Demand forecasting (regression)</div>
+
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Model comparison</h3>
+    <p>RMSE, MAE, R², and 5-fold CV R² side by side</p>
+    <div id="ch-model-cmp"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Feature importances</h3>
+    <p>What the Random Forest considers most predictive</p>
+    <div id="ch-fi"></div>
+  </div>
+</div>
+
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Actual vs predicted</h3>
+    <p>First 400 test samples — tighter cluster = better model</p>
+    <div id="ch-avp"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Residuals distribution</h3>
+    <p>Should be centered at zero with no skew</p>
+    <div id="ch-resid"></div>
+  </div>
+</div>
+
+<!-- Metrics table -->
+<div class="chart-card section-gap">
+  <h3 style="margin-bottom:14px">Regression metrics table</h3>
+  <table class="metric-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>RMSE ↓</th>
+        <th>MAE ↓</th>
+        <th>R² ↑</th>
+        <th>CV R² (5-fold) ↑</th>
+        <th>Theory</th>
+      </tr>
+    </thead>
+    <tbody id="reg-table-body">
+      <tr><td colspan="6" style="color:var(--muted);padding:12px">Loading…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ─── Task B: Classification ─── -->
+<div class="section-label" style="margin-top:8px">Task B — Vehicle type classifier (multi-class)</div>
+
+<div class="chart-grid chart-grid-3 section-gap">
+  <div class="chart-card">
+    <h3>Accuracy comparison</h3>
+    <p>Sigmoid LR vs ensemble Random Forest</p>
+    <div id="ch-cls-cmp"></div>
+  </div>
+  <div class="chart-card" style="grid-column: span 2">
+    <h3>ROC curves — one vs rest</h3>
+    <p>AUC per vehicle class — higher = better discrimination</p>
+    <div id="ch-roc"></div>
+  </div>
+</div>
+
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Confusion matrix</h3>
+    <p>True labels vs predicted — diagonal = correct predictions</p>
+    <div id="ch-cm"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Theory behind the models</h3>
+    <p>Key concepts from your MSc curriculum applied here</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+      <div class="info-banner" style="margin-bottom:0">
+        <span class="icon">🌲</span>
+        <div><strong style="color:#93C5FD">Random Forest</strong><br/>
+        Builds N decision trees on bootstrapped data (bagging). Final prediction = majority vote (class) or mean (regression). Feature importance from mean decrease in Gini impurity across all trees.</div>
+      </div>
+      <div class="info-banner" style="margin-bottom:0;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2)">
+        <span class="icon">📈</span>
+        <div><strong style="color:#6EE7B7">Sigmoid / Logistic Regression</strong><br/>
+        σ(z) = 1 / (1 + e⁻ᶻ) squashes raw scores to [0,1] probabilities. Multi-class uses softmax. Optimised by minimising cross-entropy loss via gradient descent.</div>
+      </div>
+      <div class="info-banner" style="margin-bottom:0;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)">
+        <span class="icon">⚖️</span>
+        <div><strong style="color:#FCD34D">Bias–variance tradeoff</strong><br/>
+        Linear Regression = high bias, low variance. Random Forest = low bias, moderate variance (controlled by max_depth). Cross-validation gives unbiased generalisation estimate.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+loadAll({
+  "ch-model-cmp": ["/api/chart/model_comparison",  280],
+  "ch-fi":        ["/api/chart/feature_importance", 280],
+  "ch-avp":       ["/api/chart/actual_vs_pred",     280],
+  "ch-resid":     ["/api/chart/residuals",           280],
+  "ch-cls-cmp":   ["/api/chart/cls_comparison",     260],
+  "ch-roc":       ["/api/chart/roc",                260],
+  "ch-cm":        ["/api/chart/confusion_matrix",   320],
+});
+
+// Populate metrics table from API
+fetch("/api/stats").then(r=>r.json()).then(d=>{
+  const r = d.regression;
+  document.getElementById("reg-table-body").innerHTML = `
+    <tr>
+      <td>Linear Regression</td>
+      <td class="mono">${r.lr_rmse}</td>
+      <td class="mono">—</td>
+      <td class="mono">${r.lr_r2}</td>
+      <td class="mono">—</td>
+      <td><span class="tag-muted">OLS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Random Forest ✓</strong></td>
+      <td class="mono">${r.rf_rmse}</td>
+      <td class="mono">—</td>
+      <td class="mono">${r.rf_r2}</td>
+      <td class="mono">—</td>
+      <td><span class="tag-blue">Ensemble</span></td>
+    </tr>
+  `;
+});
+</script>
+{% endblock %}

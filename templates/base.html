@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}MobilityML{% endblock %} — Urban Mobility Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">🚖</span>
+    <div>
+      <div class="brand-name">MobilityML</div>
+      <div class="brand-sub">MSc Portfolio Project</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="/"          class="nav-item {% if request.path == '/' %}active{% endif %}">
+      <span class="nav-icon">◈</span> Dashboard
+    </a>
+    <a href="/eda"       class="nav-item {% if request.path == '/eda' %}active{% endif %}">
+      <span class="nav-icon">◎</span> Data Explorer
+    </a>
+    <a href="/models"    class="nav-item {% if request.path == '/models' %}active{% endif %}">
+      <span class="nav-icon">◆</span> ML Models
+    </a>
+    <a href="/pca"       class="nav-item {% if request.path == '/pca' %}active{% endif %}">
+      <span class="nav-icon">◉</span> PCA
+    </a>
+    <a href="/montecarlo" class="nav-item {% if request.path == '/montecarlo' %}active{% endif %}">
+      <span class="nav-icon">◐</span> Monte Carlo
+    </a>
+    <a href="/predict"    class="nav-item {% if request.path == '/predict' %}active{% endif %}">
+      <span class="nav-icon">⚡</span> Predict
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-label">Tech stack</div>
+    <div class="tech-badges">
+      <span class="badge">Python</span>
+      <span class="badge">Flask</span>
+      <span class="badge">scikit-learn</span>
+      <span class="badge">Plotly</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Main content -->
+<main class="main">
+  <header class="topbar">
+    <div>
+      <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      <p class="page-sub">{% block page_sub %}{% endblock %}</p>
+    </div>
+    <div class="topbar-meta">
+      <span class="status-dot"></span>
+      <span style="font-size:12px;color:#64748B">Models loaded</span>
+    </div>
+  </header>
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

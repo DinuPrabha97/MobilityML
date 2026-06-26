@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Data Explorer{% endblock %}
+{% block page_title %}Data Explorer{% endblock %}
+{% block page_sub %}Exploratory data analysis — 15,000 urban mobility records{% endblock %}
+
+{% block content %}
+
+<div class="info-banner">
+  <span class="icon">ℹ</span>
+  <span>The dataset simulates urban taxi, tuk-tuk, bike, and van trips across 20 city zones with time, weather, and zone-density features. All charts update from the trained dataset.</span>
+</div>
+
+<div class="section-label">Temporal patterns</div>
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Average demand by hour</h3>
+    <p>Morning (7–9) and evening (17–19) rush hours clearly visible</p>
+    <div id="ch-hourly"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Average demand by day of week</h3>
+    <p>Weekday vs weekend demand shift</p>
+    <div id="ch-daily"></div>
+  </div>
+</div>
+
+<div class="section-label">Spatial &amp; weather</div>
+<div class="chart-grid chart-grid-12 section-gap">
+  <div class="chart-card">
+    <h3>Weather impact on demand</h3>
+    <p>Rain reduces ride demand significantly</p>
+    <div id="ch-weather"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Top 10 zones by demand</h3>
+    <p>High-density POI zones generate more trips</p>
+    <div id="ch-zone"></div>
+  </div>
+</div>
+
+<div class="section-label">Demand heatmap</div>
+<div class="chart-grid section-gap">
+  <div class="chart-card">
+    <h3>Demand heatmap — hour × day of week</h3>
+    <p>Bright cells show peak demand windows — useful for driver scheduling</p>
+    <div id="ch-heatmap"></div>
+  </div>
+</div>
+
+<div class="section-label">Fleet breakdown</div>
+<div class="chart-grid chart-grid-2 section-gap">
+  <div class="chart-card">
+    <h3>Vehicle type counts</h3>
+    <p>Distribution of trip vehicle types across the full dataset</p>
+    <div id="ch-vehicle"></div>
+  </div>
+  <div class="chart-card">
+    <h3>Demand distribution</h3>
+    <p>Histogram of ride_demand across all zones and hours</p>
+    <div id="ch-demand-hist"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+loadAll({
+  "ch-hourly":      ["/api/chart/hourly_demand", 280],
+  "ch-daily":       ["/api/chart/daily_demand",  280],
+  "ch-weather":     ["/api/chart/weather_demand",260],
+  "ch-zone":        ["/api/chart/zone_demand",   260],
+  "ch-heatmap":     ["/api/chart/heatmap",       360],
+  "ch-vehicle":     ["/api/chart/vehicle_dist",  280],
+  "ch-demand-hist": ["/api/chart/demand_hist",   280],
+});
+</script>
+{% endblock %}
